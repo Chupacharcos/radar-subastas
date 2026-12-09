@@ -1,0 +1,21 @@
+[Unit]
+Description=Radar de Subastas — refresca las cachés caducadas y recarga la API
+Documentation=file:///var/www/subastas-radar/refresco.py
+After=network-online.target subastas-radar.service
+
+[Service]
+Type=oneshot
+# La descarga corre como ubuntu y en la misma jaula que la demo (drop-in
+# endurecimiento.conf, de jaula_demo.sh). Solo la recarga de la API va como
+# root (+), y es un script de /usr/local/sbin que no ejecuta nada del proyecto.
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/var/www/subastas-radar
+ExecStartPre=+/usr/bin/touch /run/subastas-radar-refresco.marca
+ExecStart=/var/www/subastas-radar/venv/bin/python refresco.py --refrescar
+ExecStartPost=+/usr/local/sbin/subastas-radar-recarga
+# Las descargas del ministerio y del INE pesan decenas de MB y su servidor
+# es lento; 20 min de margen para no cortar una descarga a medias.
+TimeoutStartSec=1200
+Nice=10
+IOSchedulingClass=idle

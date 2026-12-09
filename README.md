@@ -448,10 +448,17 @@ systemctl list-timers subastas-radar-refresco.timer
 sudo systemctl start subastas-radar-refresco.service   # a mano, si hace falta
 ```
 
-Ejecuta `scripts/refrescar_caches.sh`, que descarga sólo lo caducado y
+Ejecuta `refresco.py --refrescar`, que descarga sólo lo caducado, y después
 **reinicia la API si algo cambió**: los módulos memorizan los datos en memoria,
 así que el proceso en marcha seguiría sirviendo las cifras viejas aunque el
 disco ya tenga las nuevas. Si no hay nada caducado, no toca nada.
+
+La unidad y su script de recarga están en [`deploy/`](deploy/). La descarga
+corre como un usuario sin privilegios y en la misma jaula de systemd que la API
+pública; sólo la recarga va como root, y es un script instalado en
+`/usr/local/sbin` que no ejecuta nada de la carpeta del proyecto. Antes la
+unidad entera corría como root un script de esta carpeta, que la API puede
+escribir: quien comprometiera la demo habría sido root el lunes siguiente.
 
 Hasta el 2026-09-21 no lo ejecutaba nadie: el medidor de edad y el chequeo
 existían, pero el refresco dependía de que alguien se acordara. Cuatro cachés

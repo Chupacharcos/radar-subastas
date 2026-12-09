@@ -1,0 +1,25 @@
+#!/bin/sh
+# Recarga la API del Radar de Subastas si el refresco semanal ha descargado algo.
+#
+# La ejecuta subastas-radar-refresco.service como root (ExecStartPost=+), y por
+# eso vive en /usr/local/sbin y no en el proyecto: la demo pública puede
+# escribir en /var/www/subastas-radar, y hasta dic-2026 este servicio corría
+# como root un script de ahí. Aquí no se ejecuta ni se lee nada del proyecto:
+# solo se mira si algún fichero de data/ es más nuevo que la marca que se dejó
+# al empezar el refresco.
+#
+# Instalar: sudo install -o root -g root -m 755 deploy/subastas-radar-recarga /usr/local/sbin/
+marca=/run/subastas-radar-refresco.marca
+if [ -z "$(find /var/www/subastas-radar/data -type f -newer "$marca" -print -quit 2>/dev/null)" ]; then
+    echo "[refresco] nada nuevo en data/; la API sigue con sus datos en memoria"
+    exit 0
+fi
+echo "[refresco] se ha descargado algo nuevo → recargo la API para que lo lea"
+systemctl restart subastas-radar.service
+sleep 4
+if curl -sf --max-time 15 http://127.0.0.1:8010/health >/dev/null; then
+    echo "[refresco] API arriba tras la recarga"
+else
+    echo "[refresco] la API NO responde tras la recarga"
+    exit 1
+fi
