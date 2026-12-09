@@ -168,6 +168,13 @@ curl -X POST http://localhost:8010/subastas/calculadora \
 | [INE, IPVA (op. 432)](https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736169903) | Evolución del alquiler por municipio y distrito, con los **contratos declarados a Hacienda** | CSV público |
 | [INE, IPV (op. 15)](https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736152838) | Evolución del precio de compra por comunidad autónoma | CSV público |
 
+**El INE envía su certificado sin el intermedio de la FNMT** (desde diciembre
+de 2026). Los navegadores lo completan solos; Python no, y todas las descargas
+del INE fallaban con `CERTIFICATE_VERIFY_FAILED`. La verificación no se
+desactiva: `tls_ine.py` añade ese intermedio (`certs/`), que firma la raíz
+«AC RAIZ FNMT-RCM» de certifi, y los tests avisan 90 días antes de que caduque
+(junio de 2028).
+
 **No se usan portales inmobiliarios privados.** Sus APIs exigen aprobación
 manual y sus condiciones prohíben redistribuir los datos. Todo lo que hay aquí
 procede de fuentes públicas reutilizables.

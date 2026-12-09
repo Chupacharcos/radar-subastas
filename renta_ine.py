@@ -46,6 +46,8 @@ from pathlib import Path
 
 import httpx
 
+from tls_ine import contexto as _tls_ine
+
 CACHE_DIR = Path(__file__).parent / "data" / "renta"
 CSV_URL = "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/{tabla}.csv"
 INDICADOR = "Renta neta media por hogar"
@@ -231,7 +233,7 @@ def _carga_provincia(cp: str, forzar: bool = False) -> dict:
         raise KeyError(f"No hay tabla del Atlas para la provincia {cp}")
 
     with httpx.stream("GET", CSV_URL.format(tabla=tabla), timeout=TIMEOUT,
-                      follow_redirects=True) as r:
+                      follow_redirects=True, verify=_tls_ine()) as r:
         r.raise_for_status()
         trozos, total = [], 0
         for trozo in r.iter_bytes():

@@ -41,6 +41,8 @@ from pathlib import Path
 
 import httpx
 
+from tls_ine import contexto as _tls_ine
+
 CACHE_DIR = Path(__file__).parent / "data" / "alquiler"
 CSV_URL = "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/{tabla}.csv"
 TIMEOUT = 180.0
@@ -125,7 +127,7 @@ def _cache_path(tabla: int) -> Path:
 
 def _descargar(tabla: int) -> str:
     with httpx.stream("GET", CSV_URL.format(tabla=tabla), timeout=TIMEOUT,
-                      follow_redirects=True) as r:
+                      follow_redirects=True, verify=_tls_ine()) as r:
         r.raise_for_status()
         trozos, total = [], 0
         for trozo in r.iter_bytes():

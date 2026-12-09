@@ -579,6 +579,19 @@ print("\n=== 26) El mapa provincia → tabla del INE apunta donde debe ===")
 import re as _re
 import httpx as _httpx
 from renta_ine import CSV_URL, TABLA_POR_PROVINCIA
+from tls_ine import INTERMEDIO, contexto as _tls_ine
+
+# El INE envía su certificado sin el intermedio de la FNMT; sin el que lleva el
+# proyecto, todas las descargas de abajo fallan con CERTIFICATE_VERIFY_FAILED.
+import ssl as _ssl
+from datetime import datetime as _dt, timezone as _tz
+_cad = _ssl._ssl._test_decode_cert(str(INTERMEDIO))
+_caduca = _dt.fromtimestamp(_ssl.cert_time_to_seconds(_cad["notAfter"]), _tz.utc)
+_quedan = (_caduca - _dt.now(_tz.utc)).days
+check(dict(x[0] for x in _cad["issuer"]).get("organizationalUnitName") == "AC RAIZ FNMT-RCM",
+      "el intermedio del INE lo firma la raíz de la FNMT")
+check(_quedan > 90, f"al intermedio de la FNMT le quedan {_quedan} días (caduca {_caduca:%Y-%m-%d}): "
+      "renovarlo desde http://www.cert.fnmt.es/certs/ACCOMP.crt")
 
 check(len(TABLA_POR_PROVINCIA) == 52, f"las 52 provincias mapeadas ({len(TABLA_POR_PROVINCIA)})")
 check(len(set(TABLA_POR_PROVINCIA.values())) == 52,
@@ -590,7 +603,7 @@ check(len(set(TABLA_POR_PROVINCIA.values())) == 52,
 # Se comprueba una muestra repartida, leyendo el principio del CSV real.
 def _provincia_real(tabla):
     with _httpx.stream("GET", CSV_URL.format(tabla=tabla), timeout=60,
-                       follow_redirects=True) as r:
+                       follow_redirects=True, verify=_tls_ine()) as r:
         r.raise_for_status()
         buf = b""
         for trozo in r.iter_bytes():
@@ -605,7 +618,7 @@ for _cp in ("08", "28", "29", "41", "46", "50"):
         _real = _provincia_real(TABLA_POR_PROVINCIA[_cp])
         check(_real == _cp, f"la tabla de la provincia {_cp} contiene la provincia {_real}")
     except Exception as e:
-        check(False, f"no se pudo comprobar la provincia {_cp}: {type(e).__name__}")
+        check(False, f"no se pudo comprobar la provincia {_cp}: {type(e).__name__}: {str(e)[:120]}")
 
 
 print("\n=== 27) El tipo hipotecario parte del Euríbor real ===")
